@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arsipanku - Digital Archive</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        [x-cloak] { display: none !important; }
+        .glass-effect { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .animate-settings { transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        @media print { .no-print { display: none !important; } .print-only { display: block !important; } }
+        .print-only { display: none; }
+        /* Smooth Scroll */
+        html { scroll-behavior: smooth; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-900" x-data="appArsip()">
+
+    <template x-if="page === 'login'">
+        <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-700 via-blue-800 to-cyan-600 p-4">
+            <div class="bg-white/95 w-full max-w-md rounded-[2.5rem] shadow-2xl p-8 md:p-10 border border-white/20 animate-settings">
+                <div class="text-center mb-8">
+                    <div class="inline-block p-4 bg-indigo-600 rounded-3xl shadow-lg mb-4">
+                        <i class="fas fa-box-archive text-3xl text-white"></i>
+                    </div>
+                    <h1 class="text-3xl font-black text-slate-800">Arsipanku</h1>
+                    <p class="text-slate-500 text-sm mt-1 uppercase tracking-widest font-bold">Secure Digital Storage</p>
+                </div>
+
+                <div class="flex bg-slate-100 p-1.5 rounded-2xl mb-8">
+                    <button @click="loginType = 'admin'" :class="loginType === 'admin' ? 'bg-white shadow-md text-indigo-600' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all duration-300">Admin</button>
+                    <button @click="loginType = 'user'" :class="loginType === 'user' ? 'bg-white shadow-md text-indigo-600' : 'text-slate-500'" class="flex-1 py-3 rounded-xl font-bold transition-all duration-300">User</button>
+                </div>
+
+                <div x-show="loginType === 'admin'" x-transition class="space-y-4">
+                    <input type="text" x-model="auth.adminUser" placeholder="Username (admin1/2/3)" class="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="password" x-model="auth.adminPass" placeholder="Password" class="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <button @click="doLoginAdmin" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-2xl font-black shadow-xl transition active:scale-95">LOGIN ADMIN</button>
+                </div>
+
+                <div x-show="loginType === 'user'" x-transition class="space-y-4">
+                    <input type="text" x-model="auth.userName" placeholder="Nama Lengkap" class="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none">
+                    <input type="tel" x-model="auth.userPhone" placeholder="Nomor Handphone" class="w-full px-6 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none">
+                    <button @click="doLoginUser" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-black shadow-xl transition active:scale-95">MASUK SEBAGAI USER</button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template x-if="page !== 'login'">
+        <div class="min-h-screen flex flex-col md:flex-row no-print">
+            
+            <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'" class="fixed inset-y-0 left-0 z-50 w-72 bg-slate-900 text-white transition-transform duration-300 transform md:relative md:translate-x-0 flex flex-col">
+                <div class="p-8 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <i class="fas fa-folder-tree text-2xl text-indigo-400"></i>
+                        <span class="font-black text-xl tracking-tight uppercase">Arsipanku</span>
+                    </div>
+                    <button @click="sidebarOpen = false" class="md:hidden text-slate-400"><i class="fas fa-times text-xl"></i></button>
+                </div>
+
+                <nav class="flex-1 px-6 space-y-2 overflow-y-auto">
+                    <template x-if="role === 'admin'">
+                        <div>
+                            <button @click="menu = 'stat'" :class="menu === 'stat' ? 'bg-indigo-600 shadow-lg' : 'hover:bg-slate-800'" class="w-full flex items-center gap-4 p-4 rounded-2xl transition">
+                                <i class="fas fa-chart-line w-5"></i> <span class="font-bold">Dashboard</span>
+                            </button>
+                            <button @click="menu = 'petugas'" :class="menu === 'petugas' ? 'bg-indigo-600 shadow-lg' : 'hover:bg-slate-800'" class="w-full flex items-center gap-4 p-4 rounded-2xl transition">
+                                <i class="fas fa-users-cog w-5"></i> <span class="font-bold">Data Petugas</span>
+                            </button>
+                            <button @click="menu = 'arsip'" :class="menu === 'arsip' ? 'bg-indigo-600 shadow-lg' : 'hover:bg-slate-800'" class="w-full flex items-center gap-4 p-4 rounded-2xl transition">
+                                <i class="fas fa-upload w-5"></i> <span class="font-bold">Kelola Arsip</span>
+                            </button>
+                            <button @click="menu = 'pesan'" :class="menu === 'pesan' ? 'bg-indigo-600 shadow-lg' : 'hover:bg-slate-800'" class="w-full flex items-center gap-4 p-4 rounded-2xl transition">
+                                <i class="fas fa-headset w-5"></i> <span class="font-bold">Bantuan</span>
+                                <span class="ml-auto bg-red-500 text-[10px] px-2 py-0.5 rounded-full" x-text="messages.length"></span>
+                            </button>
+                            <button @click="menu = 'pengaturan'" :class="menu === 'pengaturan' ? 'bg-indigo-600 shadow-lg' : 'hover:bg-slate-800'" class="w-full flex items-center gap-4 p-4 rounded-2xl transition">
+                                <i class="fas fa-cog w-5"></i> <span class="font-bold">Pengaturan</span>
+                            </button>
+                        </div>
+                    </template>
+                    
+                    <template x-if="role === 'user'">
+                        <div>
+                            <button @click="menu = 'user-files'" :class="menu === 'user-files' ? 'bg-blue-600 shadow-lg' : 'hover:bg-slate-800'" class="w-full flex items-center gap-4 p-4 rounded-2xl transition">
+                                <i class="fas fa-download w-5"></i> <span class="font-bold">Unduh Berkas</span>
+                            </button>
+                            <button @click="menu = 'user-history'" :class="menu === 'user-history' ? 'bg-blue-600 shadow-lg' : 'hover:bg-slate-800'" class="w-full flex items-center gap-4 p-4 rounded-2xl transition">
+                                <i class="fas fa-history w-5"></i> <span class="font-bold">Riwayat</span>
+                            </button>
+                            <button @click="menu = 'user-help'" :class="menu === 'user-help' ? 'bg-blue-600 shadow-lg' : 'hover:bg-slate-800'" class="w-full flex items-center gap-4 p-4 rounded-2xl transition">
+                                <i class="fas fa-headset w-5"></i> <span class="font-bold">Kirim Bantuan</span>
+                            </button>
+                        </div>
+                    </template>
+                </nav>
+
+                <div class="p-6 border-t border-slate-800">
+                    <button @click="logout" class="w-full flex items-center gap-4 p-4 rounded-2xl text-red-400 hover:bg-red-400/10 transition">
+                        <i class="fas fa-power-off w-5"></i> <span class="font-bold">Logout</span>
+                    </button>
+                </div>
+            </aside>
+
+            <main class="flex-1 flex flex-col h-screen overflow-hidden">
+                <header class="bg-white border-b px-6 py-4 flex justify-between items-center z-10">
+                    <div class="flex items-center gap-4">
+                        <button @click="sidebarOpen = true" class="md:hidden text-slate-600"><i class="fas fa-bars text-xl"></i></button>
+                        <h2 class="text-lg font-black text-slate-700 uppercase" x-text="menu.replace('-', ' ')"></h2>
+                    </div>
+                    
+                    <div class="flex items-center gap-3 relative" x-data="{ openMenu: false }">
+                        <span class="text-xs font-bold text-slate-400 md:block hidden" x-text="role === 'admin' ? activeAdmin : auth.userName"></span>
+                        <button @click="openMenu = !openMenu" class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-slate-100 transition">
+                            <i class="fas fa-ellipsis-v text-slate-500"></i>
+                        </button>
+                        <div x-show="openMenu" @click.away="openMenu = false" x-cloak class="absolute right-0 mt-36 w-48 bg-white rounded-2xl shadow-2xl border p-2 z-50 animate-settings">
+                            <button @click="alert('Aplikasi Arsipanku v2.0 - 2026')" class="w-full text-left p-3 hover:bg-slate-50 rounded-xl text-sm font-bold flex items-center gap-3 text-slate-600"><i class="fas fa-info-circle"></i> Info App</button>
+                            <button @click="logout" class="w-full text-left p-3 hover:bg-red-50 rounded-xl text-sm font-bold text-red-600 flex items-center gap-3"><i class="fas fa-sign-out-alt"></i> Keluar</button>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="flex-1 overflow-y-auto p-4 md:p-8">
+                    
+                    <div x-show="menu === 'stat'" class="space-y-6">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div class="bg-white p-6 rounded-[2rem] shadow-sm border flex items-center gap-6">
+                                <div class="w-16 h-16 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center text-2xl"><i class="fas fa-file-pdf"></i></div>
+                                <div><p class="text-slate-500 font-bold text-xs uppercase">Arsip Terkirim</p><h3 class="text-3xl font-black" x-text="arsip.length"></h3></div>
+                            </div>
+                            <div class="bg-white p-6 rounded-[2rem] shadow-sm border flex items-center gap-6">
+                                <div class="w-16 h-16 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center text-2xl"><i class="fas fa-users"></i></div>
+                                <div><p class="text-slate-500 font-bold text-xs uppercase">Total Petugas</p><h3 class="text-3xl font-black" x-text="petugas.length"></h3></div>
+                            </div>
+                            <div class="bg-white p-6 rounded-[2rem] shadow-sm border flex items-center gap-6">
+                                <div class="w-16 h-16 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center text-2xl"><i class="fas fa-envelope-open-text"></i></div>
+                                <div><p class="text-slate-500 font-bold text-xs uppercase">Pesan Bantuan</p><h3 class="text-3xl font-black" x-text="messages.length"></h3></div>
+                            </div>
+                        </div>
+
+                        <div class="bg-indigo-900 text-white p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
+                            <h3 class="text-2xl font-black mb-2 relative z-10">Tautan Akses Cepat</h3>
+                            <p class="text-indigo-200 text-sm mb-6 relative z-10 max-w-md">Kirimkan link ini ke User. Mereka akan diminta login Nama & Nomor HP sebelum masuk.</p>
+                            <div class="flex flex-col md:flex-row gap-2 relative z-10">
+                                <input type="text" readonly :value="appLink" class="bg-white/10 border-none px-4 py-3 rounded-xl text-sm w-full md:w-96">
+                                <button @click="copyLink" class="bg-white text-indigo-900 px-6 py-3 rounded-xl font-black hover:bg-indigo-50 transition">Salin Link</button>
+                            </div>
+                            <i class="fas fa-link absolute -bottom-10 -right-10 text-[12rem] text-white/5 rotate-12"></i>
+                        </div>
+
+                        <div class="bg-white p-8 rounded-[2rem] border flex flex-col md:flex-row justify-between items-center gap-4">
+                            <div><h4 class="text-xl font-black">Laporan Bulanan</h4><p class="text-slate-500 text-sm">Data akan tercetak otomatis berdasarkan input aplikasi.</p></div>
+                            <button @click="window.print()" class="bg-slate-900 text-white px-8 py-4 rounded-2xl font-black flex items-center gap-3 shadow-lg hover:bg-slate-800 transition"><i class="fas fa-print"></i> Cetak Laporan Sekarang</button>
+                        </div>
+                    </div>
+
+                    <div x-show="menu === 'petugas'" class="bg-white rounded-[2rem] shadow-sm border overflow-hidden animate-settings">
+                        <div class="p-6 border-b flex justify-between items-center">
+                            <h3 class="font-black text-slate-700">Daftar Petugas</h3>
+                            <button @click="openModalPetugas()" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-xs">+ TAMBAH BARU</button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left">
+                                <thead class="bg-slate-50 text-[10px] uppercase font-black text-slate-400">
+                                    <tr><th class="p-6">ID / Nama</th><th class="p-6">Jabatan</th><th class="p-6">Alamat</th><th class="p-6">Aksi</th></tr>
+                                </thead>
+                                <tbody class="text-sm divide-y">
+                                    <template x-for="(p, i) in petugas" :key="i">
+                                        <tr class="hover:bg-slate-50 transition">
+                                            <td class="p-6">
+                                                <div class="font-black" x-text="p.nama"></div>
+                                                <div class="text-[10px] text-slate-400 font-mono" x-text="p.id"></div>
+                                            </td>
+                                            <td class="p-6 font-bold" x-text="p.jabatan"></td>
+                                            <td class="p-6 text-slate-500" x-text="p.alamat"></td>
+                                            <td class="p-6 flex gap-2">
+                                                <button @click="editPetugas(i)" class="w-10 h-10 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center"><i class="fas fa-pen"></i></button>
+                                                <button @click="deletePetugas(i)" class="w-10 h-10 bg-red-50 text-red-600 rounded-xl flex items-center justify-center"><i class="fas fa-trash"></i></button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div x-show="menu === 'arsip'" class="space-y-6">
+                        <div class="bg-white p-10 rounded-[2.5rem] border-2 border-dashed border-slate-200 text-center hover:border-indigo-500 transition cursor-pointer">
+                            <i class="fas fa-cloud-arrow-up text-4xl text-indigo-300 mb-4"></i>
+                            <h3 class="text-xl font-black">Upload Berkas PDF / Gambar</h3>
+                            <p class="text-slate-400 text-sm mb-6">File yang diunggah akan otomatis muncul di menu User.</p>
+                            <input type="file" @change="handleUpload" class="block w-full text-sm text-slate-500 file:mr-4 file:py-3 file:px-8 file:rounded-xl file:border-0 file:text-sm file:font-black file:bg-indigo-600 file:text-white cursor-pointer"/>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <template x-for="(f, i) in arsip" :key="i">
+                                <div class="bg-white p-6 rounded-3xl border shadow-sm flex items-center justify-between group">
+                                    <div class="flex items-center gap-4">
+                                        <div class="w-12 h-12 bg-red-50 text-red-500 rounded-2xl flex items-center justify-center text-xl"><i class="fas fa-file-pdf"></i></div>
+                                        <div><p class="font-black text-slate-800" x-text="f.nama"></p><p class="text-[10px] text-slate-400 font-bold" x-text="f.tgl"></p></div>
+                                    </div>
+                                    <button @click="deleteArsip(i)" class="text-slate-300 hover:text-red-500 transition"><i class="fas fa-times-circle text-2xl"></i></button>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <div x-show="menu === 'pesan'" class="space-y-4">
+                        <template x-for="(m, i) in messages" :key="i">
+                            <div class="bg-white p-6 rounded-3xl border-l-8 border-indigo-500 shadow-sm">
+                                <div class="flex justify-between items-center mb-2">
+                                    <h5 class="font-black text-indigo-600" x-text="m.sender"></h5>
+                                    <span class="text-[10px] font-bold text-slate-400" x-text="m.time"></span>
+                                </div>
+                                <p class="text-slate-600 italic text-sm" x-text="'&quot;' + m.text + '&quot;'"></p>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div x-show="menu === 'pengaturan'" class="max-w-xl mx-auto space-y-6">
+                        <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border animate-settings">
+                            <h4 class="text-xl font-black mb-6 flex items-center gap-3"><i class="fas fa-shield-halved text-indigo-500"></i> Akun Admin</h4>
+                            <div class="space-y-4">
+                                <div><label class="text-xs font-black text-slate-400 uppercase ml-2">Username Baru</label><input type="text" x-model="activeAdmin" class="w-full mt-1 p-4 bg-slate-50 border rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                                <div><label class="text-xs font-black text-slate-400 uppercase ml-2">Password Baru</label><input type="password" placeholder="••••••••" class="w-full mt-1 p-4 bg-slate-50 border rounded-2xl outline-none focus:ring-2 focus:ring-indigo-500"></div>
+                                <button @click="alert('Data Admin Tersimpan!')" class="w-full bg-indigo-600 text-white py-4 rounded-2xl font-black shadow-lg">UPDATE AKUN</button>
+                            </div>
+                        </div>
+                        <div class="bg-red-50 p-8 rounded-[2.5rem] border border-red-100">
+                            <h4 class="font-black text-red-600 mb-2">Pusat Keamanan</h4>
+                            <p class="text-xs text-red-400 mb-6 font-bold uppercase tracking-wider">Fitur riset data akan menghapus permanen LocalStorage dari browser Anda.</p>
+                            <button @click="handleReset" class="w-full bg-white text-red-600 border border-red-200 py-4 rounded-2xl font-black hover:bg-red-600 hover:text-white transition">RISET SEMUA DATA</button>
+                        </div>
+                    </div>
+
+                    <div x-show="menu === 'user-files'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 animate-settings">
+                        <template x-for="(f, i) in arsip" :key="i">
+                            <div class="bg-white p-8 rounded-[2.5rem] border shadow-md flex flex-col items-center text-center hover:shadow-2xl transition duration-500">
+                                <div class="w-20 h-20 bg-blue-50 text-blue-600 rounded-3xl flex items-center justify-center text-3xl mb-4 shadow-inner"><i class="fas fa-file-pdf"></i></div>
+                                <h4 class="font-black text-slate-800 truncate w-full" x-text="f.nama"></h4>
+                                <p class="text-[10px] font-black text-slate-400 mb-6 uppercase tracking-widest" x-text="'Tanggal: ' + f.tgl"></p>
+                                <button @click="downloadFile(f.nama, f.data)" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-black shadow-xl hover:bg-blue-700 transition flex items-center justify-center gap-3">
+                                    <i class="fas fa-download"></i> UNDUH BERKAS
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div x-show="menu === 'user-help'" class="max-w-lg mx-auto bg-white p-8 rounded-[2.5rem] shadow-2xl border border-blue-50 animate-settings">
+                        <div class="text-center mb-8">
+                            <div class="w-20 h-20 bg-blue-600 text-white rounded-3xl flex items-center justify-center mx-auto mb-4 text-3xl shadow-xl"><i class="fas fa-headset"></i></div>
+                            <h3 class="text-2xl font-black text-slate-800">Butuh Bantuan?</h3>
+                            <p class="text-slate-400 text-sm font-bold uppercase tracking-widest">Kirim pesan langsung ke admin</p>
+                        </div>
+                        <textarea x-model="userMsg" class="w-full p-6 bg-slate-50 border border-slate-200 rounded-3xl h-40 outline-none focus:ring-2 focus:ring-blue-500 mb-4 transition" placeholder="Tulis keluhan atau pertanyaan Anda..."></textarea>
+                        <button @click="sendMessage" class="w-full bg-blue-600 text-white py-5 rounded-3xl font-black shadow-2xl shadow-blue-200 hover:bg-blue-700 transition">KIRIM PESAN</button>
+                    </div>
+
+                </div>
+            </main>
+        </div>
+
+        <div class="print-only p-10">
+            <div class="text-center mb-10 border-b-4 border-slate-900 pb-6">
+                <h1 class="text-4xl font-black">LAPORAN ARSIPANKU</h1>
+                <p class="text-sm font-bold tracking-widest uppercase mt-2">Data Aktivitas Sistem Manajemen Dokumen Digital</p>
+            </div>
+            <h2 class="text-xl font-bold mb-4 uppercase tracking-wider">1. Daftar Petugas</h2>
+            <table class="w-full border-collapse border border-slate-400 mb-10 text-sm">
+                <thead class="bg-slate-100 font-bold uppercase">
+                    <tr><th class="border border-slate-400 p-2">ID</th><th class="border border-slate-400 p-2">Nama</th><th class="border border-slate-400 p-2">Jabatan</th><th class="border border-slate-400 p-2">No. HP</th></tr>
+                </thead>
+                <tbody>
+                    <template x-for="p in petugas">
+                        <tr><td class="border border-slate-400 p-2 text-center" x-text="p.id"></td><td class="border border-slate-400 p-2" x-text="p.nama"></td><td class="border border-slate-400 p-2" x-text="p.jabatan"></td><td class="border border-slate-400 p-2" x-text="p.hp"></td></tr>
+                    </template>
+                </tbody>
+            </table>
+            <h2 class="text-xl font-bold mb-4 uppercase tracking-wider">2. Log Arsip Terkirim</h2>
+            <table class="w-full border-collapse border border-slate-400 text-sm">
+                <thead class="bg-slate-100 font-bold uppercase">
+                    <tr><th class="border border-slate-400 p-2">No</th><th class="border border-slate-400 p-2">Nama Berkas</th><th class="border border-slate-400 p-2">Tgl Berbagi</th></tr>
+                </thead>
+                <tbody>
+                    <template x-for="(f, i) in arsip">
+                        <tr><td class="border border-slate-400 p-2 text-center" x-text="i+1"></td><td class="border border-slate-400 p-2 font-bold" x-text="f.nama"></td><td class="border border-slate-400 p-2 text-center" x-text="f.tgl"></td></tr>
+                    </template>
+                </tbody>
+            </table>
+        </div>
+    </template>
+
+    <div x-show="modalPetugas" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4" x-cloak x-transition>
+        <div class="bg-white w-full max-w-md rounded-[2.5rem] p-8 shadow-2xl animate-settings">
+            <h3 class="text-2xl font-black mb-6" x-text="editIdx === null ? 'Tambah Petugas' : 'Edit Petugas'"></h3>
+            <div class="space-y-4">
+                <input x-model="formPetugas.nama" type="text" placeholder="Nama Lengkap" class="w-full p-4 bg-slate-50 border rounded-2xl outline-none">
+                <input x-model="formPetugas.jabatan" type="text" placeholder="Jabatan" class="w-full p-4 bg-slate-50 border rounded-2xl outline-none">
+                <input x-model="formPetugas.alamat" type="text" placeholder="Alamat" class="w-full p-4 bg-slate-50 border rounded-2xl outline-none">
+                <input x-model="formPetugas.hp" type="text" placeholder="No. Handphone" class="w-full p-4 bg-slate-50 border rounded-2xl outline-none">
+            </div>
+            <div class="flex gap-2 mt-8">
+                <button @click="modalPetugas = false" class="flex-1 py-4 text-slate-400 font-black">BATAL</button>
+                <button @click="savePetugas" class="flex-1 py-4 bg-indigo-600 text-white rounded-2xl font-black shadow-xl shadow-indigo-100 transition">SIMPAN DATA</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function appArsip() {
+            return {
+                page: 'login',
+                loginType: 'admin',
+                role: null,
+                menu: 'stat',
+                sidebarOpen: false,
+                appLink: window.location.origin + window.location.pathname,
+                
+                auth: { adminUser: '', adminPass: '', userName: '', userPhone: '' },
+                activeAdmin: 'admin1',
+
+                // Simpan data di LocalStorage
+                petugas: JSON.parse(localStorage.getItem('db_petugas')) || [
+                    { id: 'P-01', nama: 'Zaidan Hafiz', jabatan: 'Sekretaris', alamat: 'Jakarta', hp: '0812' }
+                ],
+                arsip: JSON.parse(localStorage.getItem('db_arsip')) || [],
+                messages: JSON.parse(localStorage.getItem('db_pesan')) || [],
+
+                modalPetugas: false,
+                editIdx: null,
+                formPetugas: { id: '', nama: '', jabatan: '', alamat: '', hp: '' },
+                userMsg: '',
+
+                doLoginAdmin() {
+                    const admins = ['admin1', 'admin2', 'admin3'];
+                    if (admins.includes(this.auth.adminUser) && this.auth.adminPass === '12345') {
+                        this.role = 'admin';
+                        this.activeAdmin = this.auth.adminUser;
+                        this.page = 'dashboard';
+                    } else {
+                        alert('Akses Ditolak! Gunakan admin1-3 & password 12345');
+                    }
+                },
+
+                doLoginUser() {
+                    if (this.auth.userName && this.auth.userPhone) {
+                        this.role = 'user';
+                        this.page = 'dashboard';
+                        this.menu = 'user-files';
+                    } else {
+                        alert('Silahkan masukkan Nama & HP Anda');
+                    }
+                },
+
+                logout() {
+                    this.page = 'login';
+                    this.auth = { adminUser: '', adminPass: '', userName: '', userPhone: '' };
+                },
+
+                openModalPetugas() {
+                    this.editIdx = null;
+                    this.formPetugas = { id: 'P-0' + (this.petugas.length + 1), nama: '', jabatan: '', alamat: '', hp: '' };
+                    this.modalPetugas = true;
+                },
+
+                editPetugas(idx) {
+                    this.editIdx = idx;
+                    this.formPetugas = { ...this.petugas[idx] };
+                    this.modalPetugas = true;
+                },
+
+                savePetugas() {
+                    if(this.editIdx === null) this.petugas.push({...this.formPetugas});
+                    else this.petugas[this.editIdx] = {...this.formPetugas};
+                    this.sync();
+                    this.modalPetugas = false;
+                },
+
+                deletePetugas(idx) {
+                    if(confirm('Hapus data petugas ini?')) {
+                        this.petugas.splice(idx, 1);
+                        this.sync();
+                    }
+                },
+
+                handleUpload(e) {
+                    const file = e.target.files[0];
+                    if(!file) return;
+
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        this.arsip.unshift({
+                            nama: file.name,
+                            tgl: new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'}).toUpperCase(),
+                            data: event.target.result // Simpan data file (Base64)
+                        });
+                        this.sync();
+                        alert('Berkas KHS/File Berhasil Dikirim!');
+                    };
+                    reader.readAsDataURL(file);
+                },
+
+                deleteArsip(idx) {
+                    if(confirm('Hapus arsip ini?')) {
+                        this.arsip.splice(idx, 1);
+                        this.sync();
+                    }
+                },
+
+                downloadFile(filename, data) {
+                    if(!data) {
+                        alert('Gagal mengunduh berkas.');
+                        return;
+                    }
+                    // Download & Buka Otomatis
+                    const link = document.createElement("a");
+                    link.href = data;
+                    link.download = filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    alert(filename + ' berhasil diunduh dan siap dibuka!');
+                },
+
+                sendMessage() {
+                    if(this.userMsg.trim()) {
+                        this.messages.push({
+                            sender: this.auth.userName,
+                            text: this.userMsg,
+                            time: new Date().toLocaleTimeString()
+                        });
+                        this.sync();
+                        this.userMsg = '';
+                        alert('Bantuan Terkirim ke Admin!');
+                    }
+                },
+
+                handleReset() {
+                    if(confirm('Hapus semua data permanen?')) {
+                        localStorage.clear();
+                        location.reload();
+                    }
+                },
+
+                copyLink() {
+                    navigator.clipboard.writeText(this.appLink);
+                    alert('Link disalin! Bagikan ke User.');
+                },
+
+                sync() {
+                    localStorage.setItem('db_petugas', JSON.stringify(this.petugas));
+                    localStorage.setItem('db_arsip', JSON.stringify(this.arsip));
+                    localStorage.setItem('db_pesan', JSON.stringify(this.messages));
+                }
+            }
+        }
+    </script>
+</body>
+</html>
